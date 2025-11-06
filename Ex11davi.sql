@@ -380,3 +380,40 @@ SELECT tbVenda.NumeroVenda, tbCliente.NomeCli, tbVenda.DataVenda, tbItemVenda.Co
 INNER JOIN tbCliente ON tbVenda.id_Cli = tbCliente.id
 INNER JOIN tbItemVenda ON tbVenda.NumeroVenda = tbItemVenda.NumeroVenda
 INNER JOIN tbProduto ON tbItemVenda.CodigoBarras = tbProduto.CodigoBarras;
+-- EX 11
+DELIMITER $$
+CREATE PROCEDURE sp_insert_nf(vNF int, vCliente varchar(200))
+BEGIN
+	IF EXISTS(SELECT NumeroVenda FROM tbVenda WHERE id_cli = (SELECT id FROM tbCliente WHERE NomeCli = vCliente)) THEN
+		 INSERT INTO tbNota_Fiscal(NF, TotalNota, DataEmissao) VALUES (vNF, (SELECT SUM(totalVenda) FROM tbVenda WHERE id_cli = (SELECT id FROM tbCliente WHERE NomeCli = vCliente)), current_date());
+         
+         UPDATE tbVenda SET NF = vNF WHERE id_cli = (SELECT id FROM tbCliente WHERE NomeCli = vCliente);
+    END IF;
+END $$
+
+CALL sp_insert_nf(359, 'Pimpão');
+CALL sp_insert_nf('360', 'Lança Perfume');
+
+SELECT tbNota_fiscal.NF, tbCliente.NomeCli ,DATE_FORMAT(tbNota_fiscal.DataEmissao, '%d/%m/%Y') AS DataEmissao ,tbNota_Fiscal.TotalNota FROM tbNota_Fiscal
+INNER JOIN tbVenda on tbNota_Fiscal.nf = tbVenda.nf
+INNER JOIN tbCliente on tbVenda.id_cli = tbcliente.id
+GROUP BY tbNota_Fiscal.NF, tbCliente.NomeCli, tbNota_Fiscal.DataEmissao, tbNota_Fiscal.TotalNota;
+
+-- EX 12
+
+call sp_insert_tbProduto(12345678910130, 'Camiseta de Poliéster', 35.61, 100);
+call sp_insert_tbProduto(12345678910131, 'Blusa Frio Moletom', 200.00, 100);
+call sp_insert_tbProduto(12345678910132, 'Vestido Decote Redondo', 144.00, 50);
+
+-- EX 13
+
+DELIMITER $$
+CREATE PROCEDURE sp_delete_produto(vCodigoBarras decimal (14,0))
+BEGIN
+	DELETE FROM tbProduto WHERE vCodigoBarras = CodigoBarras;
+END $$
+
+CALL sp_delete_Produto(12345678910116);
+CALL sp_delete_Produto(12345678910117);
+
+
